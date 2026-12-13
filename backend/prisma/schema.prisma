@@ -1,0 +1,48 @@
+generator client {
+    provider               = "prisma-client"
+    output                 = "../generated/prisma"
+    moduleFormat           = "esm"
+    generatedFileExtension = "ts"
+    importFileExtension    = "ts"
+}
+
+datasource db {
+    provider = "postgresql"
+}
+
+model User {
+    id           Int        @id @default(autoincrement())
+    name         String
+    email        String     @unique
+    passwordHash String
+    createdAt    DateTime   @default(now())
+    outings      Outing[]
+    responses    Response[]
+}
+
+model Outing {
+    id            Int        @id @default(autoincrement())
+    title         String
+    type          String
+    location      String
+    estimatedCost Float      @default(0)
+    date          DateTime   @db.Date
+    status        String     @default("Idea")
+    notes         String     @default("")
+    createdAt     DateTime   @default(now())
+    createdById   Int
+    createdBy     User       @relation(fields: [createdById], references: [id], onDelete: Cascade)
+    responses     Response[]
+}
+
+model Response {
+    id       Int    @id @default(autoincrement())
+    response String
+    outingId Int
+    outing   Outing @relation(fields: [outingId], references: [id], onDelete: Cascade)
+    userId   Int
+    user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    // One RSVP per user per outing
+    @@unique([outingId, userId])
+}
