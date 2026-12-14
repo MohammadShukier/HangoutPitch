@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import * as z from "zod";
 import AppButton from "../components/AppButton";
 import AppScreen from "../components/AppScreen";
@@ -15,8 +15,10 @@ export default function LoginScreen() {
   const [password, setPassword] = useState("");
   const [fieldErrors, setFieldErrors] = useState({});
   const [loginError, setLoginError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  function handleLogin() {
+  async function handleLogin() {
+    if (loading) return;
     setLoginError("");
 
     const result = loginSchema.safeParse({ email: email.trim(), password });
@@ -26,14 +28,17 @@ export default function LoginScreen() {
     }
     setFieldErrors({});
 
-    const isLoggedIn = login(result.data.email, result.data.password);
-    if (!isLoggedIn) {
-      setLoginError("Email or password is incorrect.");
-      return;
+    setLoading(true);
+    try {
+      await login(result.data.email, result.data.password);
+      if (router.canDismiss()) router.dismissAll();
+      router.replace("/(tabs)");
+    } catch (err) {
+      // The server message is already written for the user
+      setLoginError(err.message);
+    } finally {
+      setLoading(false);
     }
-
-    if (router.canDismiss()) router.dismissAll();
-    router.replace("/(tabs)");
   }
 
   return (
@@ -71,7 +76,9 @@ export default function LoginScreen() {
 
       {loginError !== "" && <Text style={styles.formError}>{loginError}</Text>}
 
-      <AppButton text="Log in" onPress={handleLogin} style={styles.button} />
+      {loading && <ActivityIndicator size="large" color={colors.primary} style={styles.loader} />}
+
+      <AppButton text="Log in" onPress={handleLogin} style={styles.button} disabled={loading} />
     </AppScreen>
   );
 }
@@ -106,6 +113,9 @@ const styles = StyleSheet.create({
     color: colors.error,
     fontSize: sizes.body,
     textAlign: "center",
+    marginBottom: 12,
+  },
+  loader: {
     marginBottom: 12,
   },
   button: {
