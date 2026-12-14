@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import * as z from "zod";
 import AppButton from "../components/AppButton";
 import AppScreen from "../components/AppScreen";
@@ -41,6 +41,10 @@ export default function LoginScreen() {
     }
   }
 
+  function goToRegister() {
+    router.replace("/register");
+  }
+
   return (
     <AppScreen centered>
       <Text style={styles.title}>Welcome back</Text>
@@ -79,6 +83,10 @@ export default function LoginScreen() {
       {loading && <ActivityIndicator size="large" color={colors.primary} style={styles.loader} />}
 
       <AppButton text="Log in" onPress={handleLogin} style={styles.button} disabled={loading} />
+
+      <Pressable onPress={goToRegister} style={styles.link}>
+        <Text style={styles.linkText}>No account? Register</Text>
+      </Pressable>
     </AppScreen>
   );
 }
@@ -120,5 +128,16 @@ const styles = StyleSheet.create({
   },
   button: {
     marginTop: 8,
+  },
+  link: {
+    minHeight: 44,
+    justifyContent: "center",
+    alignItems: "center",
+    marginTop: 12,
+  },
+  linkText: {
+    fontSize: sizes.body,
+    color: colors.primary,
+    fontWeight: "600",
   },
 });

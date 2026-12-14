@@ -6,6 +6,26 @@ export const loginSchema = z.object({
   password: z.string().min(6, "Password must be at least 6 characters."),
 });
 
+// Same limits as the backend register route
+export const registerSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(2, "Name must be at least 2 characters.")
+      .max(50, "Name can be at most 50 characters."),
+    email: z.email("Enter a valid email address."),
+    password: z
+      .string()
+      .min(8, "Password must be at least 8 characters.")
+      .max(80, "Password can be at most 80 characters."),
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords do not match.",
+    path: ["confirmPassword"],
+  });
+
 function isRealDate(text) {
   const [year, month, day] = text.split("-").map(Number);
   const date = new Date(year, month - 1, day);
