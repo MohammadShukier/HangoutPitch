@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import * as z from "zod";
 import { colors, sizes } from "../constants/colors";
 import { outingStatuses, outingTypes } from "../constants/outingOptions";
@@ -13,12 +13,18 @@ export default function OutingForm({ initialValues, submitText, onSubmit }) {
   const [type, setType] = useState(initialValues.type);
   const [location, setLocation] = useState(initialValues.location);
   const [estimatedCost, setEstimatedCost] = useState(String(initialValues.estimatedCost));
-  const [date, setDate] = useState(initialValues.date);
+  // The API sends an ISO date like 2026-05-01T00:00:00.000Z, the form edits only YYYY-MM-DD
+  const [date, setDate] = useState(initialValues.date.slice(0, 10));
   const [status, setStatus] = useState(initialValues.status);
   const [notes, setNotes] = useState(initialValues.notes);
   const [fieldErrors, setFieldErrors] = useState({});
+  const [serverError, setServerError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  function handleSubmit() {
+  async function handleSubmit() {
+    if (loading) return;
+    setServerError("");
+
     const result = outingSchema.safeParse({ title, type, location, estimatedCost, date, status, notes });
     if (result.success === false) {
       setFieldErrors(z.flattenError(result.error).fieldErrors);
@@ -26,7 +32,14 @@ export default function OutingForm({ initialValues, submitText, onSubmit }) {
     }
     setFieldErrors({});
 
-    onSubmit(result.data);
+    setLoading(true);
+    try {
+      await onSubmit(result.data);
+    } catch (err) {
+      setServerError(err.message);
+    } finally {
+      setLoading(false);
+    }
   }
 
   const hasErrors = Object.keys(fieldErrors).length > 0;
@@ -93,8 +106,11 @@ export default function OutingForm({ initialValues, submitText, onSubmit }) {
       </View>
 
       {hasErrors && <Text style={styles.formError}>Please fix the errors above.</Text>}
+      {serverError !== "" && <Text style={styles.formError}>{serverError}</Text>}
 
-      <AppButton text={submitText} onPress={handleSubmit} style={styles.button} />
+      {loading && <ActivityIndicator size="large" color={colors.primary} style={styles.loader} />}
+
+      <AppButton text={submitText} onPress={handleSubmit} style={styles.button} disabled={loading} />
     </View>
   );
 }
@@ -122,6 +138,9 @@ const styles = StyleSheet.create({
     color: colors.error,
     fontSize: sizes.body,
     textAlign: "center",
+    marginBottom: 12,
+  },
+  loader: {
     marginBottom: 12,
   },
   button: {

@@ -31,14 +31,15 @@ export default function OutingFormScreen() {
     else router.replace("/(tabs)");
   }
 
-  function handleAdd(values) {
-    addOuting({ ...values, createdBy: user.name, responses: [{ name: user.name, response: "going" }] });
+  // Errors are not caught here, OutingForm catches them and shows the server message
+  async function handleAdd(values) {
+    await addOuting(values);
     Alert.alert("Outing added", `"${values.title}" was added.`, [{ text: "OK", onPress: goBack }]);
   }
 
-  function handleEdit(values) {
-    updateOuting(outing.id, values);
-    goBack();
+  async function handleEdit(values) {
+    await updateOuting(outing.id, values);
+    Alert.alert("Outing saved", `"${values.title}" was updated.`, [{ text: "OK", onPress: goBack }]);
   }
 
   if (!user) return <Redirect href="/login" />;

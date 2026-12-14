@@ -60,17 +60,16 @@ export default function OutingsProvider({ children }) {
     }
   }
 
-  function addOuting(newOuting) {
-    setOutings((current) => {
-      const nextId = Math.max(0, ...current.map((o) => o.id)) + 1;
-      return [...current, { ...newOuting, id: nextId }];
-    });
+  // The server gives the new outing its id, creator and the creator's "going" RSVP.
+  // It goes on top of the list so the user sees it straight away.
+  async function addOuting(values) {
+    const created = await authRequest("/outings", { method: "POST", body: values });
+    setOutings((current) => [created, ...current]);
   }
 
-  function updateOuting(id, changes) {
-    setOutings((current) =>
-      current.map((o) => (o.id === id ? { ...o, ...changes } : o))
-    );
+  async function updateOuting(id, changes) {
+    const updated = await authRequest(`/outings/${id}`, { method: "PATCH", body: changes });
+    setOutings((current) => current.map((o) => (o.id === id ? updated : o)));
   }
 
   function deleteOuting(id) {
