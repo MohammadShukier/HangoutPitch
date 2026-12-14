@@ -72,7 +72,9 @@ export default function OutingsProvider({ children }) {
     setOutings((current) => current.map((o) => (o.id === id ? updated : o)));
   }
 
-  function deleteOuting(id) {
+  // Only removed from the list after the server confirms (204), so a failed delete keeps it
+  async function deleteOuting(id) {
+    await authRequest(`/outings/${id}`, { method: "DELETE" });
     setOutings((current) => current.filter((o) => o.id !== id));
   }
 

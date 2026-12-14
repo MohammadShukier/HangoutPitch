@@ -24,6 +24,8 @@ export default function ProfileScreen() {
 
   if (!user) return null;
 
+  const createdCount = outings.filter((o) => o.createdBy.id === user.id).length;
+
   return (
     <AppScreen>
       <View style={styles.card}>
@@ -31,8 +33,8 @@ export default function ProfileScreen() {
         <Text style={styles.email}>{user.email}</Text>
 
         <View style={styles.stat}>
-          <Text style={styles.statNumber}>{outings.length}</Text>
-          <Text style={styles.statLabel}>{outings.length === 1 ? "outing" : "outings"} in your group</Text>
+          <Text style={styles.statNumber}>{createdCount}</Text>
+          <Text style={styles.statLabel}>{createdCount === 1 ? "outing" : "outings"} you created</Text>
         </View>
       </View>
 

@@ -36,9 +36,13 @@ export default function OutingDetailsScreen() {
     ]);
   }
 
-  function confirmDelete() {
-    deleteOuting(outing.id);
-    goBack();
+  async function confirmDelete() {
+    try {
+      await deleteOuting(outing.id);
+      goBack();
+    } catch (err) {
+      Alert.alert("Could not delete", err.message);
+    }
   }
 
   async function handleResponseChange(response) {
