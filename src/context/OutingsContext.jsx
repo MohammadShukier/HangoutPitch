@@ -1,49 +1,64 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createContext, useContext, useEffect, useState } from "react";
-import mockOutings from "../data/mockOutings";
-
-const STORAGE_KEY = "HANGOUTPITCH_OUTINGS";
+import { apiRequest } from "../utils/api";
+import { useAuth } from "./AuthContext";
 
 const OutingsContext = createContext(null);
 
 export default function OutingsProvider({ children }) {
+  const { token, logout } = useAuth();
   const [outings, setOutings] = useState([]);
   const [isLoaded, setIsLoaded] = useState(false);
   const [error, setError] = useState("");
 
+  // All outing requests go through here so an expired token (401) logs the user out
+  async function authRequest(path, options = {}) {
+    try {
+      return await apiRequest(path, { ...options, token });
+    } catch (err) {
+      if (err.status === 401) {
+        logout();
+      }
+      throw err;
+    }
+  }
+
+  // Load the list when a token arrives (login). The cleanup runs when the token goes away (logout),
+  // so the next user starts with an empty list and a loading screen.
+  // The token was just made by login, so this first request can't get a 401.
   useEffect(() => {
+    if (!token) return;
+
     async function loadOutings() {
       try {
-        const saved = await AsyncStorage.getItem(STORAGE_KEY);
-        if (saved === null) {
-          setOutings(mockOutings);
-        } else {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed)) {
-            setOutings(parsed);
-          }
-        }
-      } catch {
-        setError("Could not load your saved outings.");
+        const data = await apiRequest("/outings", { token });
+        setOutings(data);
+      } catch (err) {
+        setError(err.message);
       } finally {
         setIsLoaded(true);
       }
     }
     loadOutings();
-  }, []);
 
-  useEffect(() => {
-    if (!isLoaded) return;
+    return () => {
+      setOutings([]);
+      setIsLoaded(false);
+      setError("");
+    };
+  }, [token]);
 
-    async function saveOutings() {
-      try {
-        await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(outings));
-      } catch {
-        setError("Could not save your changes.");
-      }
+  // Used by pull to refresh and "Try again" on Home
+  async function reloadOutings() {
+    try {
+      const data = await authRequest("/outings");
+      setOutings(data);
+      setError("");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setIsLoaded(true);
     }
-    saveOutings();
-  }, [outings, isLoaded]);
+  }
 
   function addOuting(newOuting) {
     setOutings((current) => {
@@ -81,6 +96,7 @@ export default function OutingsProvider({ children }) {
         outings,
         isLoaded,
         error,
+        reloadOutings,
         addOuting,
         updateOuting,
         deleteOuting,

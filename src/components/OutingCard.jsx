@@ -19,11 +19,15 @@ export default function OutingCard({ outing, onOpen }) {
 
       <View style={styles.infoRow}>
         <Ionicons name="calendar-outline" size={16} color={colors.muted} />
-        <Text style={styles.info}>{outing.date}</Text>
+        <Text style={styles.info}>{outing.date.slice(0, 10)}</Text>
       </View>
       <View style={styles.infoRow}>
         <Ionicons name="location-outline" size={16} color={colors.muted} />
         <Text style={styles.info}>{outing.location}</Text>
+      </View>
+      <View style={styles.infoRow}>
+        <Ionicons name="person-outline" size={16} color={colors.muted} />
+        <Text style={styles.info}>By {outing.createdBy.name}</Text>
       </View>
 
       <View style={styles.footer}>

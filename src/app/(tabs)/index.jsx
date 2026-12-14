@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, RefreshControl, StyleSheet, Text, View } from "react-native";
 import AppButton from "../../components/AppButton";
 import AppScreen from "../../components/AppScreen";
 import EmptyState from "../../components/EmptyState";
@@ -12,7 +12,8 @@ import { outingStatuses, outingTypes } from "../../constants/outingOptions";
 import { useOutings } from "../../context/OutingsContext";
 
 export default function HomeScreen() {
-  const { outings, isLoaded, error } = useOutings();
+  const { outings, isLoaded, error, reloadOutings } = useOutings();
+  const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [typeFilter, setTypeFilter] = useState("All");
@@ -39,6 +40,23 @@ export default function HomeScreen() {
     setTypeFilter("All");
   }
 
+  // reloadOutings catches its own errors and puts them in error
+  async function handleRefresh() {
+    if (refreshing) return;
+    setRefreshing(true);
+    await reloadOutings();
+    setRefreshing(false);
+  }
+
+  const refreshControl = (
+    <RefreshControl
+      refreshing={refreshing}
+      onRefresh={handleRefresh}
+      colors={[colors.primary]}
+      tintColor={colors.primary}
+    />
+  );
+
   if (!isLoaded) {
     return (
       <AppScreen centered>
@@ -47,8 +65,18 @@ export default function HomeScreen() {
     );
   }
 
+  // Nothing loaded yet, so show the error alone instead of the "No outings yet" state
+  if (error !== "" && outings.length === 0) {
+    return (
+      <AppScreen centered refreshControl={refreshControl}>
+        <Text style={styles.error}>{error}</Text>
+        <AppButton text="Try again" onPress={handleRefresh} disabled={refreshing} />
+      </AppScreen>
+    );
+  }
+
   return (
-    <AppScreen>
+    <AppScreen refreshControl={refreshControl}>
       {error !== "" && <Text style={styles.error}>{error}</Text>}
 
       <AppButton text="New outing" onPress={openNewOuting} style={styles.newButton} />
