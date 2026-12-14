@@ -77,17 +77,13 @@ export default function OutingsProvider({ children }) {
     setOutings((current) => current.filter((o) => o.id !== id));
   }
 
-  function setMyResponse(id, name, response) {
-    setOutings((current) =>
-      current.map((o) => {
-        if (o.id !== id) return o;
-        const hasAnswered = o.responses.some((r) => r.name === name);
-        const responses = hasAnswered
-          ? o.responses.map((r) => (r.name === name ? { ...r, response } : r))
-          : [...o.responses, { name, response }];
-        return { ...o, responses };
-      })
-    );
+  // The server returns the whole updated outing, so we swap it into the list
+  async function setMyResponse(id, response) {
+    const updated = await authRequest(`/outings/${id}/response`, {
+      method: "PUT",
+      body: { response },
+    });
+    setOutings((current) => current.map((o) => (o.id === id ? updated : o)));
   }
 
   return (

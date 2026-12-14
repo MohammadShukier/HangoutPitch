@@ -1,5 +1,6 @@
 import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
 import { ActivityIndicator, Alert, StyleSheet, Text, View } from "react-native";
 import AppButton from "../../components/AppButton";
 import AppScreen from "../../components/AppScreen";
@@ -14,6 +15,8 @@ export default function OutingDetailsScreen() {
   const { id } = useLocalSearchParams();
   const { user } = useAuth();
   const { outings, isLoaded, error, deleteOuting, setMyResponse } = useOutings();
+  const [loading, setLoading] = useState(false);
+  const [responseError, setResponseError] = useState("");
 
   const outing = outings.find((o) => o.id === Number(id));
 
@@ -38,8 +41,17 @@ export default function OutingDetailsScreen() {
     goBack();
   }
 
-  function handleResponseChange(response) {
-    setMyResponse(outing.id, user.name, response);
+  async function handleResponseChange(response) {
+    if (loading) return;
+    setLoading(true);
+    setResponseError("");
+    try {
+      await setMyResponse(outing.id, response);
+    } catch (err) {
+      setResponseError(err.message);
+    } finally {
+      setLoading(false);
+    }
   }
 
   function getResponseLabel(value) {
@@ -66,9 +78,9 @@ export default function OutingDetailsScreen() {
     );
   }
 
-  const myResponse = outing.responses.find((r) => r.name === user.name)?.response;
+  const myResponse = outing.responses.find((r) => r.user.id === user.id)?.response;
   const cost = outing.estimatedCost === 0 ? "Free" : `$${outing.estimatedCost}`;
-  const isCreator = outing.createdBy === user.name;
+  const isCreator = outing.createdBy.id === user.id;
 
   return (
     <AppScreen>
@@ -87,7 +99,7 @@ export default function OutingDetailsScreen() {
         </View>
         <View style={styles.infoRow}>
           <Ionicons name="calendar-outline" size={18} color={colors.muted} />
-          <Text style={styles.info}>{outing.date}</Text>
+          <Text style={styles.info}>{outing.date.slice(0, 10)}</Text>
         </View>
         <View style={styles.infoRow}>
           <Ionicons name="location-outline" size={18} color={colors.muted} />
@@ -99,7 +111,7 @@ export default function OutingDetailsScreen() {
         </View>
         <View style={styles.infoRow}>
           <Ionicons name="person-outline" size={18} color={colors.muted} />
-          <Text style={styles.info}>Pitched by {isCreator ? "you" : outing.createdBy}</Text>
+          <Text style={styles.info}>Created by {isCreator ? "you" : outing.createdBy.name}</Text>
         </View>
 
         {outing.notes !== "" && <Text style={styles.notes}>{outing.notes}</Text>}
@@ -107,6 +119,8 @@ export default function OutingDetailsScreen() {
 
       <Text style={styles.sectionTitle}>Your answer</Text>
       <ResponseSelector value={myResponse} onChange={handleResponseChange} />
+      {loading && <ActivityIndicator style={styles.responseLoading} color={colors.primary} />}
+      {responseError !== "" && <Text style={styles.responseError}>{responseError}</Text>}
 
       <Text style={styles.sectionTitle}>Who&apos;s coming</Text>
       <View style={styles.countsRow}>
@@ -123,8 +137,8 @@ export default function OutingDetailsScreen() {
       <View style={styles.card}>
         {outing.responses.length === 0 && <Text style={styles.info}>No answers yet.</Text>}
         {outing.responses.map((r) => (
-          <View key={r.name} style={styles.friendRow}>
-            <Text style={styles.friendName}>{r.name === user.name ? "You" : r.name}</Text>
+          <View key={r.id} style={styles.friendRow}>
+            <Text style={styles.friendName}>{r.user.id === user.id ? "You" : r.user.name}</Text>
             <Text style={styles.friendResponse}>{getResponseLabel(r.response)}</Text>
           </View>
         ))}
@@ -136,7 +150,7 @@ export default function OutingDetailsScreen() {
           <AppButton text="Delete" variant="danger" onPress={handleDelete} style={styles.button} />
         </>
       ) : (
-        <Text style={styles.ownerNote}>Only {outing.createdBy} can edit or delete this outing.</Text>
+        <Text style={styles.ownerNote}>Only {outing.createdBy.name} can edit or delete this outing.</Text>
       )}
     </AppScreen>
   );
@@ -183,6 +197,14 @@ const styles = StyleSheet.create({
     fontSize: sizes.body,
     color: colors.muted,
     marginTop: 14,
+  },
+  responseLoading: {
+    marginTop: 10,
+  },
+  responseError: {
+    color: colors.error,
+    fontSize: sizes.body,
+    marginTop: 10,
   },
   sectionTitle: {
     fontSize: 20,
