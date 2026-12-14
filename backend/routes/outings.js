@@ -59,7 +59,8 @@ const outingInclude = {
 router.get("/", async (req, res) => {
     const outings = await prisma.outing.findMany({
         include: outingInclude,
-        orderBy: { date: "desc" }
+        //Newest date first, the id keeps outings on the same date in a fixed order
+        orderBy: [{ date: "desc" }, { id: "desc" }]
     });
     res.json(outings);
 });
