@@ -16,6 +16,7 @@ export default function OutingDetailsScreen() {
   const { user } = useAuth();
   const { outings, isLoaded, error, deleteOuting, setMyResponse } = useOutings();
   const [loading, setLoading] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [responseError, setResponseError] = useState("");
 
   const outing = outings.find((o) => o.id === Number(id));
@@ -37,11 +38,15 @@ export default function OutingDetailsScreen() {
   }
 
   async function confirmDelete() {
+    if (deleting) return;
+    setDeleting(true);
     try {
       await deleteOuting(outing.id);
       goBack();
     } catch (err) {
       Alert.alert("Could not delete", err.message);
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -150,8 +155,9 @@ export default function OutingDetailsScreen() {
 
       {isCreator ? (
         <>
-          <AppButton text="Edit" variant="secondary" onPress={handleEdit} style={styles.button} />
-          <AppButton text="Delete" variant="danger" onPress={handleDelete} style={styles.button} />
+          <AppButton text="Edit" variant="secondary" onPress={handleEdit} style={styles.button} disabled={deleting} />
+          <AppButton text="Delete" variant="danger" onPress={handleDelete} style={styles.button} disabled={deleting} />
+          {deleting && <ActivityIndicator size="large" color={colors.primary} style={styles.deleteLoading} />}
         </>
       ) : (
         <Text style={styles.ownerNote}>Only {outing.createdBy.name} can edit or delete this outing.</Text>
@@ -254,6 +260,9 @@ const styles = StyleSheet.create({
     color: colors.muted,
   },
   button: {
+    marginTop: 12,
+  },
+  deleteLoading: {
     marginTop: 12,
   },
   ownerNote: {
