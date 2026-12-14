@@ -8,6 +8,7 @@ const router = express.Router();
 //Same lists as src/constants/outingOptions.js in the app
 const outingTypes = ["Hike", "Food", "Game night", "Beach", "Movie", "Other"];
 const outingStatuses = ["Idea", "Voting", "Confirmed"];
+const responseValues = ["going", "maybe", "cant"];
 
 //new Date("2025-02-31") does not fail, so check that the date comes back unchanged
 function isRealDate(text) {
@@ -36,6 +37,10 @@ const updateSchema = z.strictObject({
 }).refine((data) => {
     return Object.keys(data).length > 0;
 }, { message: "Send at least one field to update." });
+
+const responseSchema = z.strictObject({
+    response: z.enum(responseValues, "Choose going, maybe or cant.")
+});
 
 //Every outing route returns the same shape: the creator and each RSVP with the user's name
 const outingInclude = {
@@ -170,6 +175,41 @@ router.delete("/:id", async (req, res) => {
     });
 
     res.status(204).end();
+});
+
+router.put("/:id/response", validate(responseSchema), async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1) {
+        return res.status(400).json({
+            error: "Invalid outing ID."
+        });
+    }
+
+    const existing = await prisma.outing.findUnique({
+        where: { id: id }
+    });
+
+    if (!existing) {
+        return res.status(404).json({
+            error: "Outing not found."
+        });
+    }
+
+    //One RSVP per user per outing: update it if it exists, create it if not
+    await prisma.response.upsert({
+        where: {
+            outingId_userId: { outingId: id, userId: req.user.id }
+        },
+        update: { response: req.body.response },
+        create: { response: req.body.response, outingId: id, userId: req.user.id }
+    });
+
+    const outing = await prisma.outing.findUnique({
+        where: { id: id },
+        include: outingInclude
+    });
+
+    res.json(outing);
 });
 
 export default router;
